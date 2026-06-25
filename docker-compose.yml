@@ -1,0 +1,41 @@
+services:
+  mongo:
+    image: mongo:7
+    container_name: procurement-mongo
+    restart: unless-stopped
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build: ./backend
+    container_name: procurement-backend
+    restart: unless-stopped
+    depends_on:
+      mongo:
+        condition: service_healthy
+    env_file:
+      - .env
+    environment:
+      # Inside the compose network, reach Mongo by service name.
+      MONGO_URI: mongodb://mongo:27017
+    ports:
+      - "8000:8000"
+
+  frontend:
+    build: ./frontend
+    container_name: procurement-frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "5173:80"
+
+volumes:
+  mongo-data:
